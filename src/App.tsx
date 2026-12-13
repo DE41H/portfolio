@@ -1,113 +1,105 @@
-import { useState } from 'react'
-import Dither from './Dither'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { config } from './config'
-import { about, experience, intro, projects, skills } from './content'
+import { about, entries, intro, skills } from './content'
 
-const sections = ['About', 'Work', 'Projects', 'Contact']
-const year = new Date().getFullYear()
-const { min, max, start } = config.dither.levels
-const [email, ...profiles] = config.connect
+const Figure = lazy(() => import('./Figure'))
+const groups = [...new Set(entries.map((e) => e.group))]
+const steps: Partial<Record<string, number>> = Object.fromEntries([
+  ...['j', 'l', 's', 'd', 'ArrowDown', 'ArrowRight'].map((k) => [k, 1]),
+  ...['k', 'h', 'w', 'a', 'ArrowUp', 'ArrowLeft'].map((k) => [k, -1]),
+])
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function App() {
-  const [levels, setLevels] = useState<number>(start)
-  const [dither, setDither] = useState(true)
-  const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [hovered, setHovered] = useState<number | null>(null)
+  const [pinned, setPinned] = useState<number | null>(null)
+  const active = hovered ?? pinned
+  const entry = active === null ? null : entries[active]
+
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+        return setPinned(null)
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const step = steps[e.key.length === 1 ? e.key.toLowerCase() : e.key]
+      if (!step) return
+      e.preventDefault()
+      const next = active === null ? (step > 0 ? 0 : entries.length - 1) : (active + step + entries.length) % entries.length
+      setPinned(next)
+      document.querySelectorAll<HTMLButtonElement>('.index button')[next].focus()
+    }
+    addEventListener('keydown', keys)
+    return () => removeEventListener('keydown', keys)
+  }, [active])
 
   return (
-    <>
-      <a className="skip" href="#main">Skip to content</a>
-      <Dither levels={levels} dither={dither} playing={playing} />
-
-      <header className="nav container">
-        <div className="strip">
-          <a className="wordmark" href="#top">{config.site.name}</a>
-          <nav aria-label="Sections">
-            {sections.map((s) => <a key={s} href={`#${s.toLowerCase()}`}>{s}</a>)}
-          </nav>
-        </div>
+    <div className="page">
+      <header className="identity">
+        <h1>
+          <button
+            type="button"
+            onClick={() => {
+              setPinned(null)
+              setHovered(null)
+            }}
+          >
+            {config.site.name.split(' ').map((w) => <span key={w}>{w}</span>)}
+          </button>
+        </h1>
+        <p className="lede">{intro}</p>
+        <ul className="links">
+          {config.connect.map((c) => <li key={c.label}><a href={c.href}>{c.label}</a></li>)}
+        </ul>
       </header>
 
-      <main id="main" className="container">
-        <section id="top" className="hero">
-          <div className="panel hero-copy">
-            <h1>{config.site.name.split(' ').map((w) => <span key={w}>{w}</span>)}</h1>
-            <div className="hero-foot">
-              <p className="lede">{intro}</p>
-              <div className="actions">
-                <a className="btn" href={email.href}>Email me</a>
-                <a className="btn btn--quiet" href={profiles[0].href}>{profiles[0].label}</a>
-              </div>
-            </div>
+      <div className="stage" aria-hidden="true">
+        <Suspense fallback={null}>
+          <Figure still={still} />
+        </Suspense>
+      </div>
+
+      <section className="detail" aria-live="polite">
+        <h2>{entry ? entry.name : 'About'}</h2>
+        {entry && <p className="muted">{entry.meta}</p>}
+        <p>{entry ? entry.body : about}</p>
+      </section>
+
+      <nav className="index" aria-label="Work and projects" onMouseLeave={() => setHovered(null)}>
+        {groups.map((group) => (
+          <div key={group}>
+            <h2>{group}</h2>
+            <ol>
+              {entries.map((e, i) => e.group === group && (
+                <li key={e.name}>
+                  <button
+                    type="button"
+                    aria-pressed={pinned === i}
+                    data-active={active === i || undefined}
+                    onMouseEnter={() => setHovered(i)}
+                    onFocus={() => setHovered(i)}
+                    onBlur={() => setHovered(null)}
+                    onClick={() => setPinned(pinned === i ? null : i)}
+                  >
+                    <span>{e.name}</span>
+                    <span className="muted">{e.tag}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
           </div>
+        ))}
+      </nav>
 
-          <fieldset className="panel tuner">
-            <legend>The background, quantized</legend>
-            <label className="levels">
-              <span>Levels</span>
-              <output className="figure">{levels}</output>
-              <input type="range" min={min} max={max} step={1} value={levels} onChange={(e) => setLevels(Number(e.target.value))} />
-            </label>
-            <div className="toggles">
-              <button type="button" className="btn btn--quiet btn--small" aria-pressed={dither} onClick={() => setDither(!dither)}>Ordered dither</button>
-              <button type="button" className="btn btn--quiet btn--small" onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Play'}</button>
-            </div>
-            <p className="caption">An 8×8 Bayer matrix picks between neighbouring levels.</p>
-          </fieldset>
-        </section>
-
-        <section id="about" className="panel split">
-          <div className="split-head">
-            <h2>About</h2>
-            <p className="statement">{about}</p>
+      <dl className="toolbox">
+        {skills.map((s) => (
+          <div key={s.group}>
+            <dt>{s.group}</dt>
+            <dd>{s.items}</dd>
           </div>
-          <ol id="work" className="rows" aria-label="Work">
-            {experience.map((job) => (
-              <li key={job.org}>
-                <h3>{job.org}</h3>
-                <p className="muted">{job.role}, {job.when}</p>
-                <p>{job.body}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section id="projects" className="projects">
-          <h2 className="panel projects-head">Six things I’ve built</h2>
-          <div className="project-list">
-            {projects.map((p) => (
-              <article key={p.name} className="project">
-                <div className="window" aria-hidden="true" />
-                <div className="panel project-body">
-                  <h3>{p.name}</h3>
-                  <p>{p.body}</p>
-                  <p className="muted">{p.stack.join(', ')}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="panel split toolbox">
-          <h2>Toolbox</h2>
-          <dl className="rows">
-            {skills.map((s) => (
-              <div key={s.group}>
-                <dt>{s.group}</dt>
-                <dd>{s.items}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        <section id="contact" className="panel contact">
-          <h2>Contact</h2>
-          <a className="contact-mail" href={email.href}>{email.href.replace('mailto:', '')}</a>
-          <ul>
-            {profiles.map((c) => <li key={c.label}><a href={c.href}>{c.label}</a></li>)}
-          </ul>
-          <p className="contact-foot">© {year} {config.site.name}</p>
-        </section>
-      </main>
-    </>
+        ))}
+      </dl>
+    </div>
   )
 }
