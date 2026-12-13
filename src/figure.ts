@@ -108,6 +108,7 @@ export default function figure(canvas: HTMLCanvasElement | null) {
   gl.uniform3fv(u.ink, [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255))
 
   const pointer = { x: 0, y: 0, near: false }
+  const [gyro, base] = [[0, 0], [NaN, NaN]]
   const [place, speed, goal] = [0, 0, 0].map(() => new Float32Array(2 + atoms.length * 3))
   const shift = new Float32Array(atoms.length * 3)
   let [angle, drawn, last, frame, settled] = [0, 0, 0, 0, false]
@@ -127,8 +128,8 @@ export default function figure(canvas: HTMLCanvasElement | null) {
     if (!still) angle = (angle + delta * spin) % (2 * Math.PI)
     const model = mul(mul(turn([1, 0, 0], place[0]), turn([0, 1, 0], place[1])), turn(spinAxis, angle)).map((x) => x * Math.min(1, aspect * 1.05))
     const rest = atoms.map((a) => [0, 1, 2].map((i) => model[i] * a[0] + model[i + 3] * a[1] + model[i + 6] * a[2]))
-    goal[0] = pointer.y * -0.2
-    goal[1] = pointer.x * 0.25
+    goal[0] = (pointer.y + gyro[1]) * -0.2
+    goal[1] = (pointer.x + gyro[0]) * 0.25
     rest.forEach(([x, y, z], i) => {
       const [dx, dy] = [(lens * x) / (distance - z) - pointer.x * aspect, (lens * y) / (distance - z) - pointer.y]
       const r = Math.hypot(dx, dy)
@@ -172,6 +173,16 @@ export default function figure(canvas: HTMLCanvasElement | null) {
     pointer.near = !still && e.pointerType === 'mouse'
   }, off)
   canvas.addEventListener('pointerleave', () => { pointer.near = false }, off)
+  const listen = () => addEventListener('deviceorientation', (e) => {
+    if (e.beta === null || e.gamma === null) return
+    ;[e.gamma, -e.beta].forEach((v, i) => {
+      base[i] = isNaN(base[i]) ? v : base[i] + (v - base[i]) * 0.005
+      gyro[i] = Math.max(-1, Math.min(1, (v - base[i]) / 30))
+    })
+  }, off)
+  const orientation = DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<PermissionState> }
+  if (!still && orientation.requestPermission) addEventListener('click', () => orientation.requestPermission?.().then((state) => state === 'granted' && listen(), () => {}), { once: true, signal: off.signal })
+  else if (!still) listen()
   return () => {
     cancelAnimationFrame(frame)
     visible.disconnect()

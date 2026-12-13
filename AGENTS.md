@@ -28,7 +28,7 @@ Run `pnpm exec tsc -b`, `pnpm lint` and `pnpm build` after changes; all must be 
 - `src/config.ts`: site meta (`name`, `url`, `description`), connect links (Email first), figure settings (`radius`, `bond` and `atom` sizes, idle `spin`, `draw` seconds, camera `distance`/`fov`, pointer `push`/`reach`, spring `stiffness`/`damping`). `as const`. Also read by `vite.config.ts`.
 - `src/content.ts`: intro, about, skills, and `entries` (work then projects, each `group`, `name`, `tag`, `meta`, `body`).
 - `src/App.tsx`: the grid (identity, stage, detail, index, toolbox) and the hover/pin state; Escape or clicking the name clears the pin and returns to About; j/l/s/d/↓/→ and k/h/w/a/↑/← pin and focus the next or previous entry, cycling through About (no entry) between the last and the first.
-- `src/figure.ts`: a canvas ref callback. Builds the C60 at module load (bonds as six-sided tubes, atoms as once-subdivided icosahedra, one vertex buffer: position, normal, atom index, `along`) and draws it with WebGL2. Each frame the CPU builds the model matrix (spin, tilt) and moves every atom and the tilt on damped springs (sub-stepped at 240 Hz) toward their goals, so the ball wobbles as it turns and atoms bounce away from a hovering mouse and back; the shader gets the matrix plus a per-atom `shift`, and does projection, bond draw-in and facing shade. Pauses when off screen. Colour comes from the `--ink` CSS token. At rest it matches the old three.js render pixel for pixel.
+- `src/figure.ts`: a canvas ref callback. Builds the C60 at module load (bonds as six-sided tubes, atoms as once-subdivided icosahedra, one vertex buffer: position, normal, atom index, `along`) and draws it with WebGL2. Each frame the CPU builds the model matrix (spin, tilt) and moves every atom and the tilt on damped springs (sub-stepped at 240 Hz) toward their goals, so the ball wobbles as it turns and atoms bounce away from a hovering mouse and back; the tilt also follows device orientation, measured from a slowly drifting baseline (iOS asks permission on the first tap); the shader gets the matrix plus a per-atom `shift`, and does projection, bond draw-in and facing shade. Pauses when off screen. Colour comes from the `--ink` CSS token. At rest it matches the old three.js render pixel for pixel.
 - `src/index.css`: tokens at `:root` (hex colours, read by the shader) and all styling. One screen at ≥960×620; below that it stacks and scrolls.
 - `index.html`: title, description and Open Graph tags use `%name%`, `%description%` and `%url%`, which the Vite plugin fills from `config.site`.
 - `public/favicon.svg` (fullerene) and `public/og.png` (1200×630 share image): the only public assets.
@@ -36,7 +36,7 @@ Run `pnpm exec tsc -b`, `pnpm lint` and `pnpm build` after changes; all must be 
 ## Gotchas
 
 - The figure shader outputs raw sRGB from a hex token; keep `--ink` hex.
-- Under `prefers-reduced-motion` the figure appears at once, does not spin, does not repel, and snaps instead of springing.
+- Under `prefers-reduced-motion` the figure appears at once, does not spin, does not repel, ignores the gyro, and snaps instead of springing.
 - `base: './'` keeps asset paths relative.
 
 ## Hosting
