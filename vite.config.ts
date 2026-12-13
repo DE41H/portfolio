@@ -8,10 +8,7 @@ export default defineConfig({
     react(),
     {
       name: 'site-meta',
-      transformIndexHtml: (html) =>
-        html
-          .replace('<title>Portfolio</title>', `<title>${config.site.title}</title>`)
-          .replace('<meta name="description" content="Portfolio" />', `<meta name="description" content="${config.site.description}" />`),
+      transformIndexHtml: (html) => html.replace(/%(\w+)%/g, (_, key: keyof typeof config.site) => config.site[key]),
     },
   ],
 })

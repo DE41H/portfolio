@@ -1,14 +1,13 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { config } from './config'
 import { about, entries, intro, skills } from './content'
+import figure from './figure'
 
-const Figure = lazy(() => import('./Figure'))
 const groups = [...new Set(entries.map((e) => e.group))]
 const steps: Partial<Record<string, number>> = Object.fromEntries([
   ...['j', 'l', 's', 'd', 'ArrowDown', 'ArrowRight'].map((k) => [k, 1]),
   ...['k', 'h', 'w', 'a', 'ArrowUp', 'ArrowLeft'].map((k) => [k, -1]),
 ])
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function App() {
   const [hovered, setHovered] = useState<number | null>(null)
@@ -18,15 +17,17 @@ export default function App() {
 
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      const about = () => {
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-        return setPinned(null)
+        setPinned(null)
       }
+      if (e.key === 'Escape') return about()
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const step = steps[e.key.length === 1 ? e.key.toLowerCase() : e.key]
       if (!step) return
       e.preventDefault()
-      const next = active === null ? (step > 0 ? 0 : entries.length - 1) : (active + step + entries.length) % entries.length
+      const next = (((active ?? -1) + step + entries.length + 2) % (entries.length + 1)) - 1
+      if (next < 0) return about()
       setPinned(next)
       document.querySelectorAll<HTMLButtonElement>('.index button')[next].focus()
     }
@@ -55,9 +56,7 @@ export default function App() {
       </header>
 
       <div className="stage" aria-hidden="true">
-        <Suspense fallback={null}>
-          <Figure still={still} />
-        </Suspense>
+        <canvas ref={figure} />
       </div>
 
       <section className="detail" aria-live="polite">
