@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { config } from './config'
 import { about, entries, intro, skills } from './content'
-import figure from './figure'
+import globe from './globe'
 
 const groups = [...new Set(entries.map((e) => e.group))]
 const steps: Partial<Record<string, number>> = Object.fromEntries([
@@ -56,7 +56,7 @@ export default function App() {
       </header>
 
       <div className="stage" aria-hidden="true">
-        <canvas ref={figure} />
+        <canvas ref={globe} />
       </div>
 
       <section className="detail" aria-live="polite">

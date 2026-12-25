@@ -9,17 +9,9 @@ export const config = {
     { label: 'GitHub', href: 'https://github.com/DE41H' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/sreyash-satpathy' },
   ],
-  figure: {
-    radius: 1.35,
-    bond: 0.02,
-    atom: 0.05,
-    spin: 0.18,
-    draw: 1.6,
-    distance: 4.6,
-    fov: 38,
-    push: 0.22,
-    reach: 0.32,
-    stiffness: 70,
-    damping: 6,
+  globe: {
+    spin: 0.1,
+    tilt: 23.4,
+    days: 30,
   },
 } as const

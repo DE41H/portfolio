@@ -1,6 +1,6 @@
 # Portfolio
 
-One-screen résumé: identity, a work/projects index and a detail panel around a slowly turning fullerene (C60) graph. The figure runs on its own and does not react to the index. No accent colour: everything is ink on paper. The active entry is marked with a black `>>>` chevron. The cursor is the default arrow everywhere.
+One-screen résumé: identity, a work/projects index and a detail panel around a slowly turning outline Earth with a pin for each visitor, placed at random in their country. The globe runs on its own and does not react to the index. No accent colour: everything is ink on paper. The active entry is marked with a black `>>>` chevron. The cursor is the default arrow everywhere.
 
 ## Code rules
 
@@ -13,7 +13,7 @@ One-screen résumé: identity, a work/projects index and a detail panel around a
 
 ## Stack
 
-React 19, TypeScript 7 (`tsc -b`), Vite 8, pnpm 12 (pinned in `packageManager`), oxlint. 3D: raw WebGL2, no library. Fonts: @fontsource (latin subsets, bundled).
+React 19, TypeScript 7 (`tsc -b`), Vite 8, pnpm 12 (pinned in `packageManager`), oxlint. Globe: raw WebGL2, no library; outlines from `world-atlas` (Natural Earth 1:10m), thinned at build time. Pins: one Vercel Function on Upstash Redis over its REST API, no SDK. Fonts: @fontsource (latin subsets, bundled).
 
 ## Commands
 
@@ -25,20 +25,23 @@ Run `pnpm exec tsc -b`, `pnpm lint` and `pnpm build` after changes; all must be 
 
 ## Layout
 
-- `src/config.ts`: site meta (`name`, `url`, `description`), connect links (Email first), figure settings (`radius`, `bond` and `atom` sizes, idle `spin`, `draw` seconds, camera `distance`/`fov`, pointer `push`/`reach`, spring `stiffness`/`damping`). `as const`. Also read by `vite.config.ts`.
+- `src/config.ts`: site meta (`name`, `url`, `description`), connect links (Email first), `globe` settings (idle `spin`, axial `tilt` in degrees, `days` before the same IP counts again). `as const`. Also read by `vite.config.ts`.
 - `src/content.ts`: intro, about, skills, and `entries` (work then projects, each `group`, `name`, `tag`, `meta`, `body`).
 - `src/App.tsx`: the grid (identity, stage, detail, index, toolbox) and the hover/pin state; Escape or clicking the name clears the pin and returns to About; j/l/s/d/↓/→ and k/h/w/a/↑/← pin and focus the next or previous entry, cycling through About (no entry) between the last and the first.
-- `src/figure.ts`: a canvas ref callback. Builds the C60 at module load (bonds as six-sided tubes, atoms as once-subdivided icosahedra, one vertex buffer: position, normal, atom index, `along`) and draws it with WebGL2. Each frame the CPU builds the model matrix (spin, tilt) and moves every atom and the tilt on damped springs (sub-stepped at 240 Hz) toward their goals, so the ball wobbles as it turns and atoms bounce away from a hovering mouse and back; the tilt also follows device orientation, measured from a slowly drifting baseline (iOS asks permission on the first tap); the shader gets the matrix plus a per-atom `shift`, and does projection, bond draw-in and facing shade. Pauses when off screen. Colour comes from the `--ink` CSS token. At rest it matches the old three.js render pixel for pixel.
-- `src/index.css`: tokens at `:root` (hex colours, read by the shader) and all styling. One screen at ≥960×620; below that it stacks and scrolls.
+- `src/globe.ts`: a canvas ref callback. Every line, dot and pin is an instanced capsule (segment `a` to `b`, one buffer per layer) that the vertex shader turns and the fragment shader antialiases, so a frame costs a few uniforms. `MIN` blending on opaque paper keeps overlapping lines from darkening. Far side and outer rim are faint. The axis leans by `tilt`; dragging turns the globe, which glides back to its idle spin on release. Redraws only when something changed; pauses when off screen. The canvas extends `--gap` past the stage on each side so pins are not clipped.
+- `api/visits.ts`: `POST` counts the visitor's country (Vercel's `x-vercel-ip-country`) once per IP per `days` and returns all counts. Redis holds one hash, `visits`, and an expiring `seen:` key per keyed IP hash. Relative imports end in `.js` for Vercel.
+- `vite.config.ts`: the `earth` plugin serves `virtual:earth` (typed in `src/earth.d.ts`), loaded lazily by the page. It smooths each line (`passes`, more for coasts than borders), drops points that shift it less than `tolerance` degrees, turns every island within `islet` degrees into one dot, and cuts the map's seam at 180°. A line used by one country is coast, by two a border. `spots` maps country codes to seeded random points on each country's larger landmasses, one per `room` square degrees up to `most`; the nth visitor gets the nth point.
+- `src/index.css`: tokens at `:root` (hex colours, read by the globe) and all styling. One screen at ≥960×620; below that it stacks and scrolls.
 - `index.html`: title, description and Open Graph tags use `%name%`, `%description%` and `%url%`, which the Vite plugin fills from `config.site`.
 - `public/favicon.svg` (fullerene) and `public/og.png` (1200×630 share image): the only public assets.
 
 ## Gotchas
 
-- The figure shader outputs raw sRGB from a hex token; keep `--ink` hex.
-- Under `prefers-reduced-motion` the figure appears at once, does not spin, does not repel, ignores the gyro, and snaps instead of springing.
+- `pnpm dev` does not serve `/api`; use `vercel dev` for pins, otherwise the globe has none.
+- The globe shader outputs raw sRGB from hex tokens; keep `--paper` and `--ink` hex.
+- Under `prefers-reduced-motion` the globe does not spin or glide; dragging still turns it.
 - `base: './'` keeps asset paths relative.
 
 ## Hosting
 
-Vercel, building from the GitHub repo (Vite preset, `pnpm build`, output `dist`). If Vercel picks the wrong pnpm, set `ENABLE_EXPERIMENTAL_COREPACK=1`.
+Vercel, building from the GitHub repo (Vite preset, `pnpm build`, output `dist`). If Vercel picks the wrong pnpm, set `ENABLE_EXPERIMENTAL_COREPACK=1`. The pins need an Upstash Redis store connected from the Vercel Marketplace, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
