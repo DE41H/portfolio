@@ -33,7 +33,7 @@ Run `pnpm exec tsc -b`, `pnpm lint` and `pnpm build` after changes; all must be 
 - `vite.config.ts`: the `earth` plugin serves `virtual:earth` (typed in `src/earth.d.ts`), loaded lazily by the page. It smooths each line (`passes`, more for coasts than borders), drops points that shift it less than `tolerance` degrees, turns every island within `islet` degrees into one dot, and cuts the map's seam at 180°. A line used by one country is coast, by two a border. `spots` maps country codes to seeded random points on each country's larger landmasses, one per `room` square degrees up to `most`; the nth visitor gets the nth point.
 - `src/index.css`: tokens at `:root` (hex colours, read by the globe) and all styling. One screen at ≥960×620; below that it stacks and scrolls.
 - `index.html`: title, description and Open Graph tags use `%name%`, `%description%` and `%url%`, which the Vite plugin fills from `config.site`.
-- `public/favicon.svg` (fullerene) and `public/og.png` (1200×630 share image): the only public assets.
+- `public/favicon.svg` (tilted grid globe) and `public/og.png` (1200×630 share image with the outline globe): the only public assets.
 
 ## Gotchas
 
