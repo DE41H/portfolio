@@ -18,6 +18,19 @@ const step = 0.1
 const tolerance = 0.04
 const islet = 0.4
 const passes = { coasts: 16, borders: 4 }
+const unmapped: Record<string, Point> = {
+  BQ: [-68.27, 12.18],
+  CC: [96.87, -12.17],
+  CX: [105.63, -10.49],
+  GF: [-53.1, 3.9],
+  GP: [-61.67, 16.15],
+  MQ: [-61.02, 14.65],
+  RE: [55.53, -21.13],
+  SJ: [16.5, 78.5],
+  TK: [-171.8, -9.2],
+  XK: [20.9, 42.6],
+  YT: [45.15, -12.82],
+}
 
 const smooth = (line: Point[], most: number) => {
   const reach = [0]
@@ -132,7 +145,7 @@ export default defineConfig({
           }
           return [code, placed.flat().map((v) => +v.toFixed(2))]
         }))
-        return `export const { coasts, borders, islets, spots } = JSON.parse(${JSON.stringify(JSON.stringify({ ...earth, spots }))})`
+        return `export const { coasts, borders, islets, spots } = JSON.parse(${JSON.stringify(JSON.stringify({ ...earth, spots: { ...unmapped, ...spots } }))})`
       },
     },
   ],

@@ -198,6 +198,7 @@ export default function globe(canvas: HTMLCanvasElement | null) {
     drag = { x: e.clientX, y: e.clientY }
     dirty = true
   }, off)
+  canvas.addEventListener('webglcontextlost', () => { canvas.hidden = true }, off)
   canvas.addEventListener('lostpointercapture', () => { drag = null }, off)
   return () => {
     cancelAnimationFrame(frame)

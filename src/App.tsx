@@ -20,15 +20,17 @@ export default function App() {
       const about = () => {
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
         setPinned(null)
+        setHovered(null)
       }
       if (e.key === 'Escape') return about()
-      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.ctrlKey || e.metaKey || e.altKey || document.documentElement.scrollHeight > innerHeight + 1) return
       const step = steps[e.key.length === 1 ? e.key.toLowerCase() : e.key]
       if (!step) return
       e.preventDefault()
       const next = (((active ?? -1) + step + entries.length + 2) % (entries.length + 1)) - 1
       if (next < 0) return about()
       setPinned(next)
+      setHovered(next)
       document.querySelectorAll<HTMLButtonElement>('.index button')[next].focus()
     }
     addEventListener('keydown', keys)

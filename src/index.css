@@ -222,8 +222,7 @@ h2 {
   transform: translateX(2.6rem);
 }
 
-.index button[data-active] span:first-child::before,
-.index button[aria-pressed="true"] span:first-child::before {
+.index button[data-active] span:first-child::before {
   opacity: 1;
   transform: none;
 }

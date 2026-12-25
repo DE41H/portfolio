@@ -1,7 +1,7 @@
 export const config = {
   site: {
     name: 'Sreyash Satpathy',
-    url: 'https://sreyash.duckdns.org',
+    url: 'https://www.sreyash.duckdns.org',
     description: 'Sreyash Satpathy: backend and AI engineer, EEE student at BITS Pilani.',
   },
   connect: [
