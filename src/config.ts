@@ -9,8 +9,11 @@ export const config = {
     { label: 'GitHub', href: 'https://github.com/DE41H' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/sreyash-satpathy' },
   ],
+  patience: 4000,
   globe: {
     spin: 0.1,
+    draw: 0.9,
+    fade: 0.6,
     tilt: 23.4,
     days: 30,
   },

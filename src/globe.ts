@@ -1,7 +1,8 @@
 import { config } from './config'
+import { earth, progress, visits } from './loading'
 
 type Vec = [x: number, y: number, z: number]
-type Layer = { array: WebGLVertexArrayObject; count: number; width: number; front: number; back: number; rim: number; fixed: boolean }
+type Layer = { array: WebGLVertexArrayObject; count: number; width: number; front: number; back: number; rim: number; fixed: boolean; plotted: boolean; seen: number }
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 const radians = Math.PI / 180
@@ -25,7 +26,7 @@ const grid = [
   ...Array.from({ length: 12 }, (_, i) => Array.from({ length: 49 }, (_, k) => [i * 30, k * 3.75 - 90]).flat()),
   ...[-60, -30, 0, 30, 60].map((lat) => Array.from({ length: 73 }, (_, k) => [k * 5, lat]).flat()),
 ].flatMap(trace)
-const outline = Array.from({ length: 180 }, (_, i) => [i, i + 1].flatMap((k) => [Math.cos(k * 2 * radians), Math.sin(k * 2 * radians), 0])).flat()
+const outline = Array.from({ length: 180 }, (_, i) => [i, i + 1].flatMap((k) => [Math.sin(k * 2 * radians), Math.cos(k * 2 * radians), 0])).flat()
 
 const vertex = `#version 300 es
 layout(location=0) in vec3 a;
@@ -68,7 +69,7 @@ void main(){
 
 export default function globe(canvas: HTMLCanvasElement | null) {
   const stage = canvas?.parentElement
-  const gl = canvas?.getContext('webgl2', { alpha: false, antialias: false, depth: false })
+  const gl = canvas?.getContext('webgl2', { antialias: false, depth: false })
   if (!canvas || !stage || !gl) return
   const program = gl.createProgram()
   for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
@@ -90,7 +91,7 @@ export default function globe(canvas: HTMLCanvasElement | null) {
 
   const layers: Layer[] = []
   let dirty = true
-  const add = (segments: number[], width: number, front: number, back: number, rim = 0.4, fixed = false) => {
+  const add = (segments: number[], width: number, front: number, back: number, rim = 0.4, fixed = false, plotted = false) => {
     const array = gl.createVertexArray()
     gl.bindVertexArray(array)
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
@@ -100,15 +101,13 @@ export default function globe(canvas: HTMLCanvasElement | null) {
       gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12)
       gl.vertexAttribDivisor(i, 1)
     }
-    layers.push({ array, count: segments.length / 6, width, front, back, rim, fixed })
+    layers.push({ array, count: segments.length / 6, width, front, back, rim, fixed, plotted, seen: still ? 1 : plotted ? 3 : 0 })
     dirty = true
   }
-  add(grid, 1, 0.1, 0.04)
-  add(outline, 1, 0.3, 0.3, 0, true)
+  add(grid, 1, 0.1, 0.04, 0.4, false, true)
+  add(outline, 1, 0.3, 0.3, 0, true, true)
 
   const off = new AbortController()
-  const visits = fetch('/api/visits', { method: 'POST', signal: off.signal }).then((r): Promise<Record<string, number>> => (r.ok ? r.json() : Promise.reject(new Error(r.statusText))))
-  const earth = import('virtual:earth')
   earth.then(({ coasts, borders, islets }) => {
     if (off.signal.aborted) return
     add(borders.flatMap(trace), 0.75, 0.4, 0.06)
@@ -133,7 +132,7 @@ export default function globe(canvas: HTMLCanvasElement | null) {
   const [cosTilt, sinTilt] = [Math.cos(config.globe.tilt * radians), Math.sin(config.globe.tilt * radians)]
   const cruise = still ? 0 : config.globe.spin
   let [yaw, pitch, scale, frame, last] = [-78 * radians, 0.3, 1, 0, 0]
-  let [speed, dragged] = [cruise, 0]
+  let [speed, dragged, drawn] = [cruise, 0, 0]
   let drag: { x: number; y: number } | null = null
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick)
@@ -144,6 +143,10 @@ export default function globe(canvas: HTMLCanvasElement | null) {
       speed += (goal - speed) * (1 - Math.exp(-delta * (drag ? 20 : 1.5)))
       if (!drag) yaw = (yaw + speed * delta) % (2 * Math.PI)
       dragged = 0
+      dirty = true
+    }
+    if (drawn < progress.value) {
+      drawn = still ? progress.value : Math.min(progress.value, drawn + delta / config.globe.draw)
       dirty = true
     }
     const ratio = Math.min(devicePixelRatio, 2)
@@ -163,13 +166,14 @@ export default function globe(canvas: HTMLCanvasElement | null) {
     gl.uniform2f(u.size, width, height)
     gl.uniform1f(u.scale, scale * ratio)
     for (const layer of layers) {
+      if (drawn === 1) layer.seen = layer.plotted ? Math.max(1, layer.seen - (2 * delta) / config.globe.fade) : Math.min(1, layer.seen + delta / config.globe.fade)
       gl.uniformMatrix3fv(u.model, false, layer.fixed ? [1, 0, 0, 0, 1, 0, 0, 0, 1] : turned)
       gl.uniform1f(u.width, layer.width * ratio)
-      gl.uniform1f(u.front, layer.front)
-      gl.uniform1f(u.back, layer.back)
+      gl.uniform1f(u.front, layer.front * layer.seen)
+      gl.uniform1f(u.back, layer.back * layer.seen)
       gl.uniform1f(u.rim, layer.rim)
       gl.bindVertexArray(layer.array)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, layer.count)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, layer.plotted ? Math.ceil(layer.count * drawn) : layer.count)
     }
   }
 

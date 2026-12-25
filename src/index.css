@@ -91,6 +91,14 @@ button {
   padding: var(--edge);
 }
 
+.page > :not(.stage) {
+  transition: opacity 0.6s var(--ease);
+}
+
+[inert] .page > :not(.stage) {
+  opacity: 0;
+}
+
 .identity {
   grid-area: identity;
   display: flex;

@@ -5,9 +5,17 @@ import '@fontsource/hanken-grotesk/latin-600.css'
 import '@fontsource/rethink-sans/latin-800.css'
 import './index.css'
 import App from './App'
+import { ready } from './loading'
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!
+
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,
 )
+
+ready.then(() => {
+  root.inert = false
+  root.ariaBusy = null
+})

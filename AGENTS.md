@@ -25,10 +25,12 @@ Run `pnpm exec tsc -b`, `pnpm lint` and `pnpm build` after changes; all must be 
 
 ## Layout
 
-- `src/config.ts`: site meta (`name`, `url`, `description`), connect links (Email first), `globe` settings (idle `spin`, axial `tilt` in degrees, `days` before the same IP counts again). `as const`. Also read by `vite.config.ts`.
+- `src/config.ts`: site meta (`name`, `url`, `description`), connect links (Email first), `patience` (longest wait on the loading screen), `globe` settings (idle `spin`, `draw` and `fade` seconds, axial `tilt` in degrees, `days` before the same IP counts again). `as const`. Also read by `vite.config.ts`.
 - `src/content.ts`: intro, about, skills, and `entries` (work then projects, each `group`, `name`, `tag`, `meta`, `body`).
 - `src/App.tsx`: the grid (identity, stage, detail, index, toolbox) and the hover/pin state; Escape or clicking the name clears the pin and returns to About; j/l/s/d/↓/→ and k/h/w/a/↑/← pin and focus the next or previous entry, cycling through About (no entry) between the last and the first.
-- `src/globe.ts`: a canvas ref callback. Every line, dot and pin is an instanced capsule (segment `a` to `b`, one buffer per layer) that the vertex shader turns and the fragment shader antialiases, so a frame costs a few uniforms. `MIN` blending on opaque paper keeps overlapping lines from darkening. Far side and outer rim are faint. The axis leans by `tilt`; dragging turns the globe, which glides back to its idle spin on release. Redraws only when something changed; pauses when off screen. The canvas extends `--gap` past the stage on each side so pins are not clipped.
+- `src/loading.ts`: starts every asset (map, visit counts, fonts), tracks `progress`, and resolves `ready` once all have loaded or failed, or after `config.patience` milliseconds.
+- `src/main.tsx`: renders the page `inert`, which hides everything but the globe, and lifts it on `ready`.
+- `src/globe.ts`: a canvas ref callback. Every line, dot and pin is an instanced capsule (segment `a` to `b`, one buffer per layer) that the vertex shader turns and the fragment shader antialiases, so a frame costs a few uniforms. `MIN` blending on opaque paper keeps overlapping lines from darkening. Far side and outer rim are faint. The axis leans by `tilt`; dragging turns the globe, which glides back to its idle spin on release. The globe is the loading screen: its outline and grid are plotted in darker ink in step with `progress` (`draw` seconds at the fastest), then they lighten as the map and pins fade in (`fade` seconds). Redraws only when something changed; pauses when off screen. The canvas extends `--gap` past the stage on each side so pins are not clipped.
 - `api/visits.ts`: `POST` counts the visitor's country (Vercel's `x-vercel-ip-country`) once per IP per `days` and returns all counts. Redis holds one hash, `visits`, and an expiring `seen:` key per keyed IP hash. Relative imports end in `.js` for Vercel.
 - `vite.config.ts`: the `earth` plugin serves `virtual:earth` (typed in `src/earth.d.ts`), loaded lazily by the page. It smooths each line (`passes`, more for coasts than borders), drops points that shift it less than `tolerance` degrees, turns every island within `islet` degrees into one dot, and cuts the map's seam at 180°. A line used by one country is coast, by two a border. `spots` maps country codes to seeded random points on each country's larger landmasses, one per `room` square degrees up to `most`; the nth visitor gets the nth point.
 - `src/index.css`: tokens at `:root` (hex colours, read by the globe) and all styling. One screen at ≥960×620; below that it stacks and scrolls.
@@ -40,6 +42,7 @@ Run `pnpm exec tsc -b`, `pnpm lint` and `pnpm build` after changes; all must be 
 - `pnpm dev` does not serve `/api`; use `vercel dev` for pins, otherwise the globe has none.
 - The globe shader outputs raw sRGB from hex tokens; keep `--paper` and `--ink` hex.
 - Under `prefers-reduced-motion` the globe does not spin or glide; dragging still turns it.
+- Keep the globe's WebGL context transparent (no `alpha: false`): an opaque canvas shows as a black box until its first frame.
 - `base: './'` keeps asset paths relative.
 
 ## Hosting
