@@ -1,4 +1,7 @@
+const github = 'DE41H'
+
 export const config = {
+  github,
   site: {
     name: 'Sreyash Satpathy',
     url: 'https://www.sreyash.duckdns.org',
@@ -6,7 +9,7 @@ export const config = {
   },
   connect: [
     { label: 'Email', href: 'mailto:sreyashs.007@gmail.com' },
-    { label: 'GitHub', href: 'https://github.com/DE41H' },
+    { label: 'GitHub', href: `https://github.com/${github}` },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/sreyash-satpathy' },
   ],
   patience: 4000,

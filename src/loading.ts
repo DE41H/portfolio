@@ -1,6 +1,9 @@
 import { config } from './config'
 
-export const visits = fetch('/api/visits', { method: 'POST' }).then((r): Promise<Record<string, number>> => (r.ok ? r.json() : Promise.reject(new Error(r.statusText))))
+const load = <T>(path: string, method: string) => fetch(path, { method }).then((r): Promise<T> => (r.ok ? r.json() : Promise.reject(new Error(r.statusText))))
+
+export const visits = load<Record<string, number>>('/api/visits', 'POST')
+export const commits = load<number[]>('/api/commits', 'GET')
 export const earth = import('virtual:earth')
 export const progress = { value: 0 }
 

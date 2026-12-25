@@ -26,14 +26,15 @@ Run `pnpm exec tsc -b`, `pnpm lint`, `pnpm test` and `pnpm build` after changes;
 
 ## Layout
 
-- `src/config.ts`: site meta (`name`, `url`, `description`), connect links (Email first), `patience` (longest wait on the loading screen), `globe` settings (idle `spin`, `draw` and `fade` seconds, axial `tilt` in degrees, `days` before the same IP counts again). `as const`. Also read by `vite.config.ts`.
+- `src/config.ts`: site meta (`name`, `url`, `description`), `github` username, connect links (Email first), `patience` (longest wait on the loading screen), `globe` settings (idle `spin`, `draw` and `fade` seconds, axial `tilt` in degrees, `days` before the same IP counts again). `as const`. Also read by `vite.config.ts`.
+- `api/commits.ts`: `GET` reads the public contribution calendar of `config.github` from GitHub's HTML (no token) and returns a level from 0 to 4 for each day of the last 26 weeks, starting on a Sunday; Vercel's CDN keeps it for an hour. The activity squircles in the bottom right corner stay hidden if it fails.
 - `src/content.ts`: intro, about, skills, and `entries` (work then projects, each `group`, `name`, `tag`, `meta`, `body`).
 - `src/App.tsx`: the grid (identity, stage, detail, index, toolbox) and the hover/pin state; Escape or clicking the name clears the pin and returns to About; j/l/s/d/↓/→ and k/h/w/a/↑/← pin and focus the next or previous entry, cycling through About (no entry) between the last and the first; when the page scrolls (stacked layout) these keys are left to the browser.
-- `src/loading.ts`: starts every asset (map, visit counts, fonts), tracks the `progress` of all but the visit counts (the page never waits for pins), and resolves `ready` once those have loaded or failed, or after `config.patience` milliseconds.
+- `src/loading.ts`: starts every asset (map, visit counts, GitHub activity, fonts), tracks the `progress` of the map and fonts (the page never waits for pins or activity), and resolves `ready` once those have loaded or failed, or after `config.patience` milliseconds.
 - `src/main.tsx`: renders the page `inert`, which hides everything but the globe, and lifts it on `ready`.
 - `src/globe.ts`: a canvas ref callback. Every line, dot and pin is an instanced capsule (segment `a` to `b`, one buffer per layer) that the vertex shader turns and the fragment shader antialiases, so a frame costs a few uniforms. `MIN` blending on opaque paper keeps overlapping lines from darkening. Far side and outer rim are faint. The axis leans by `tilt`; dragging turns the globe, which glides back to its idle spin on release. The globe is the loading screen: its outline and grid are plotted in darker ink in step with `progress` (`draw` seconds at the fastest), then they lighten as the map and pins fade in (`fade` seconds). Redraws only when something changed; pauses when off screen. The canvas extends `--gap` past the stage on each side so pins are not clipped.
 - `api/visits.ts`: `POST` counts the visitor's country (Vercel's `x-vercel-ip-country`) once per IP per `days` and returns all counts. Redis holds one hash, `visits`, and an expiring `seen:` key per keyed IP hash. Relative imports end in `.js` for Vercel.
-- `test/visits.test.ts`: checks the Redis command and the reply against a fake `fetch`. Kept out of `api/`, where Vercel would deploy it as a function.
+- `test/`: checks both functions against a fake `fetch`. Kept out of `api/`, where Vercel would deploy the tests as functions.
 - `vite.config.ts`: the `earth` plugin serves `virtual:earth` (typed in `src/earth.d.ts`), loaded lazily by the page. It smooths each line (`passes`, more for coasts than borders), drops points that shift it less than `tolerance` degrees, turns every island within `islet` degrees into one dot, and cuts the map's seam at 180°. A line used by one country is coast, by two a border. `spots` maps country codes to seeded random points on each country's larger landmasses, one per `room` square degrees up to `most`; the nth visitor gets the nth point. `unmapped` gives one point to each country code the atlas lacks.
 - `src/index.css`: tokens at `:root` (hex colours, read by the globe) and all styling. One screen at ≥960×620; below that it stacks and scrolls.
 - `index.html`: title, description and Open Graph tags use `%name%`, `%description%` and `%url%`, which the Vite plugin fills from `config.site`.
@@ -41,7 +42,7 @@ Run `pnpm exec tsc -b`, `pnpm lint`, `pnpm test` and `pnpm build` after changes;
 
 ## Gotchas
 
-- `pnpm dev` does not serve `/api`; use `vercel dev` for pins, otherwise the globe has none.
+- `pnpm dev` does not serve `/api`; use `vercel dev` for pins and activity, otherwise neither shows.
 - The globe shader outputs raw sRGB from hex tokens; keep `--paper` and `--ink` hex.
 - Under `prefers-reduced-motion` the globe does not spin or glide; dragging still turns it.
 - Keep the globe's WebGL context transparent (no `alpha: false`): an opaque canvas shows as a black box until its first frame.

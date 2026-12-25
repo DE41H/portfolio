@@ -82,8 +82,8 @@ button {
   grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.8fr) minmax(15rem, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
-    "identity stage index"
-    "toolbox detail index";
+    "identity stage side"
+    "toolbox detail side";
   gap: var(--gap);
   max-width: 1680px;
   height: 100svh;
@@ -173,8 +173,48 @@ h2 {
   font-size: clamp(1.75rem, 2.4vw, 2.5rem);
 }
 
+.side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--gap);
+  min-height: 0;
+}
+
+.activity {
+  flex-shrink: 0;
+  max-width: 28rem;
+  margin: 0 1rem 2.5rem;
+  transition: opacity 0.6s var(--ease);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.activity path {
+  fill: var(--ink);
+  fill-opacity: 0.08;
+}
+
+.activity [data-level="1"] {
+  fill-opacity: 0.35;
+}
+
+.activity [data-level="2"] {
+  fill-opacity: 0.55;
+}
+
+.activity [data-level="3"] {
+  fill-opacity: 0.75;
+}
+
+.activity [data-level="4"] {
+  fill-opacity: 1;
+}
+
 .index {
-  grid-area: index;
   display: flex;
   flex-direction: column;
   gap: 2rem;
@@ -252,7 +292,7 @@ dt {
   .page {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto min(60svh, 100vw) auto auto auto;
-    grid-template-areas: "identity" "stage" "detail" "index" "toolbox";
+    grid-template-areas: "identity" "stage" "detail" "side" "toolbox";
     height: auto;
   }
 
@@ -262,6 +302,10 @@ dt {
 
   .index {
     overflow: visible;
+  }
+
+  .activity {
+    margin: 0;
   }
 }
 
